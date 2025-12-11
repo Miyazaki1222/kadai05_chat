@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>チャット画面</title>
+    <link rel="stylesheet" href="css/reset.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <h1>チャットルーム</h1>
+  <div id="inquiryInfo"></div>
+  <div id="messages"></div>
+  <input type="text" id="chatText" placeholder="メッセージを入力">
+  <button id="chatSend">送信</button>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.1.0/firebase-app.js";
+    import { getDatabase, ref, onValue, push, set, onChildAdded, serverTimestamp }
+      from "https://www.gstatic.com/firebasejs/9.1.0/firebase-database.js";
+
+    const firebaseConfig = {
+        
+        };
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // URLから inquiryId を取得
+    const urlParams = new URLSearchParams(window.location.search);
+    const inquiryId = urlParams.get("id");
+
+    // 問い合わせ情報を表示
+    const inquiryRef = ref(db, `inquiry/${inquiryId}`);
+    onValue(inquiryRef, (snapshot) => {
+      const val = snapshot.val();
+      $("#inquiryInfo").html(`
+        <h3>${val.sourceLabel}</h3>
+        <p><b>${val.uname}</b> : ${val.text}</p>
+      `);
+    });
+
+    // メッセージ表示
+    const messagesRef = ref(db, `inquiry/${inquiryId}/messages`);
+    onChildAdded(messagesRef, (data) => {
+      const msg = data.val();
+      $("#messages").append(`<p><b>${msg.uname}:</b> ${msg.text}</p>`);
+    });
+
+    // メッセージ送信
+    $("#chatSend").on("click", function () {
+      const newMsgRef = push(messagesRef);
+      set(newMsgRef, {
+        uname: "user", // 本来はログインユーザー名など
+        text: $("#chatText").val(),
+        time: serverTimestamp(),
+      });
+      $("#chatText").val("");
+    });
+  </script>
+</body>
+
+</html>
